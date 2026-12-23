@@ -20,6 +20,107 @@ data (see Sources below).
   source below by word + pinyin; **not proofread by a human** — treat as a
   starting point, not a dictionary-quality translation.
 
+## Quiz app
+
+This repository also includes a React quiz for practicing the vocabulary by
+HSK level. Choose a multiple-choice meaning quiz or write your own Chinese
+sentence and compare it with a practice example. Answer choices explain the
+word using its English gloss. Swipe left to move on; skipping an unanswered
+word asks for confirmation and records it as missed so it can return for
+review. Missed words are weighted more heavily in future quizzes. A level
+cycles through its unrecognized words before starting another review cycle;
+words become recognized after three correct answers in a row. You can toggle
+pinyin on or off; that preference, review schedule, and practice history are
+saved in this browser's local storage. Sentence practice checks that the target
+appears, the sentence has enough Chinese characters and punctuation, and at
+least one other HSK vocabulary word is recognized. It displays the recognized
+words and their meanings, then asks the learner to judge whether the sentence
+sounds natural. These checks cannot verify Chinese grammar or meaning. Examples
+include an English translation and a breakdown of each word's meaning and role.
+Open **View history** to search words and review their correct and missed
+counts.
+
+Example sentences, pinyin, translations, and average HSK difficulty are loaded
+from the bundled `hsk_vocab/sentences.ods` data, so examples work offline and
+do not depend on a live internet service. The app selects sentences that
+contain the target as a recognized vocabulary word and shows meanings for
+other HSK words it can identify. If no matching sentence is available, it
+falls back to built-in practice examples. Spreadsheet translations and
+sentences have not been independently verified.
+
+Open **Browse sentence audio** to search the full bundled sentence collection
+by Chinese, pinyin, or English, filter by HSK level, and choose normal or slow
+playback. Pinyin search ignores tone marks. Since the spreadsheet provides an
+average HSK difficulty rather than a fixed level, the level filter uses the
+rounded average. The same library and sentence data are available offline
+inside the Android app. Start a listening quiz from the library to hear a
+sentence and choose its English translation or type the sentence you hear.
+Dictation checks the exact Chinese characters while ignoring spaces and
+punctuation. To translate English prompts into Chinese, select **Translate a
+sentence** on the home page; the selected HSK level determines the sentence
+pool. Translation answers are self-rated because many different Chinese
+sentences can express the same meaning. After answering, the example, pinyin,
+and English meaning are shown.
+
+Tap an HSK word, example sentence, or your own sentence to hear Mandarin
+pronunciation through the device's text-to-speech engine. On Android, install
+an offline Chinese voice in the system text-to-speech settings once; speech
+playback then works without the app needing an internet connection. Speech
+availability and voice quality depend on the device.
+
+Open **Read a book** to import a text-based PDF, EPUB, or UTF-8 `.txt` book.
+The reader extracts text locally, splits it into manageable pages, and stores
+the book in IndexedDB so it remains available offline. Tap HSK words to see
+their bundled pinyin and English glosses; tap several neighboring words to
+view a phrase, a combined approximate gloss, and each word's dictionary
+meanings. The combined gloss joins the first HSK meaning of each word in
+Chinese order; it is not an automatic context-aware sentence translation.
+Mark words as known or still learning; those choices and your reading position
+are saved on the device and kept separate from quiz scores. PDF files made
+from scanned images are not supported because they require OCR. The HSK
+glosses can have multiple senses and are not proofread dictionary-quality
+translations.
+
+Run the app locally with Node.js:
+
+```sh
+npm install
+npm run dev
+```
+
+To create a production build, run `npm run build`. The quiz uses the CSV files
+and bundled sentence data in `hsk_vocab/`; no runtime data setup is needed.
+After updating the spreadsheet, regenerate the bundled sentence file with
+Python's standard library:
+
+```sh
+python scripts/convert_sentences.py
+```
+
+## Android app
+
+This project is configured as a standalone Android app with Capacitor. Install
+Android Studio (including its Android SDK) and Node.js, then run these commands
+from the project folder:
+
+```sh
+npm install
+npm run build
+npx cap sync android
+npx cap open android
+```
+
+The vocabulary CSVs are bundled with the app, and practice history is stored
+locally on the phone. Imported books are saved in the app's local IndexedDB;
+the PDF/EPUB parsing libraries are bundled with the app, so reading does not
+need a network connection. For a personal install, use **Build > Build Bundle(s) /
+APK(s) > Build APK(s)** in Android Studio. The debug APK is created at
+`android/app/build/outputs/apk/debug/app-debug.apk`; transfer it to the phone
+and open it to install. Android may ask you to allow installs from that file
+source. For sharing or publishing, use **Build > Generate Signed Bundle / APK**
+to create a signed release. After changing the quiz, run `npm run build` and
+`npx cap sync android` before building the APK again.
+
 ## Sources
 
 - **Word list, pinyin, levels**: CTI (Chinese Test International) / Hanban,
@@ -30,6 +131,8 @@ data (see Sources below).
 - **English translations**: [drkameleon/complete-hsk-vocabulary](https://github.com/drkameleon/complete-hsk-vocabulary)
   (MIT licensed), itself compiled from CC-CEDICT and other open sources.
   Not every term has a corresponding entry there
+- **Example sentences**: `hsk_vocab/sentences.ods`, supplied with this project.
+  Its provenance and reuse license have not been independently confirmed.
 
 ## License
 

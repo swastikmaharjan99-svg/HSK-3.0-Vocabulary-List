@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Wordwise</string>
+    <string name="title_activity_main">Wordwise</string>
+    <string name="package_name">com.wordwise.hskvocabulary</string>
+    <string name="custom_url_scheme">com.wordwise.hskvocabulary</string>
+</resources>
