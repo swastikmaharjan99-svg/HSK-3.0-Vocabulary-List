@@ -4,4 +4,5 @@
     <string name="title_activity_main">Wordwise</string>
     <string name="package_name">com.wordwise.hskvocabulary</string>
     <string name="custom_url_scheme">com.wordwise.hskvocabulary</string>
+    <string name="word_widget_description">A rotating HSK vocabulary word for your home screen</string>
 </resources>

@@ -17,6 +17,7 @@ import {
 const LEVELS = ['1', '2', '3', '4', '5', '6', '7-9'];
 const QUESTIONS_PER_QUIZ = 10;
 const SENTENCES_PER_PAGE = 40;
+const HISTORY_PAGE_SIZE = 40;
 const RECOGNITION_STREAK = 3;
 const KNOWLEDGE_STORAGE_KEY = 'wordwise-knowledge-v1';
 const LEVEL_CYCLES_STORAGE_KEY = 'wordwise-level-cycles-v1';
@@ -750,7 +751,7 @@ function createExamplesForEntry(entry, sentenceDatabase, level, wordsByFirstChar
 
   sentenceDatabase.forEach((sentence) => {
     const characters = sentence.characters.trim();
-    if (seenSentences.has(characters)) return;
+    if (seenSentences.has(characters) || !characters.includes(entry.word)) return;
     seenSentences.add(characters);
 
     const hanziCount = Array.from(characters).filter((character) =>
@@ -995,6 +996,8 @@ function App() {
   const [screen, setScreen] = useState('home');
   const [historyLevel, setHistoryLevel] = useState('all');
   const [historySearch, setHistorySearch] = useState('');
+  const [historySort, setHistorySort] = useState('recent');
+  const [historyVisibleCount, setHistoryVisibleCount] = useState(HISTORY_PAGE_SIZE);
   const [sentenceLevel, setSentenceLevel] = useState('1');
   const [sentenceSearch, setSentenceSearch] = useState('');
   const [sentenceSpeed, setSentenceSpeed] = useState('normal');
@@ -1129,31 +1132,54 @@ function App() {
       (entry) => !isRecognized(entry, selectedLevel, knowledge) && !seen.has(getKnowledgeKey(selectedLevel, entry)),
     ).length;
   }, [cyclesByLevel, knowledge, levelEntries, selectedLevel]);
-  const historyRows = useMemo(() => {
-    const seen = new Set();
-    return LEVELS.flatMap((level) =>
-      (vocabulary[level] ?? []).flatMap((entry) => {
+  const vocabularyByKnowledgeKey = useMemo(() => {
+    const entriesByKey = new Map();
+    LEVELS.forEach((level) => {
+      (vocabulary[level] ?? []).forEach((entry) => {
         const key = getKnowledgeKey(level, entry);
-        const stats = knowledge[key];
-        if (!stats || seen.has(key)) return [];
-        seen.add(key);
-        return [{ key, level, entry, stats }];
-      }),
-    ).sort((first, second) =>
-      second.stats.lastPracticed.localeCompare(first.stats.lastPracticed),
-    );
-  }, [knowledge, vocabulary]);
+        if (!entriesByKey.has(key)) entriesByKey.set(key, { level, entry });
+      });
+    });
+    return entriesByKey;
+  }, [vocabulary]);
+  const historyRows = useMemo(
+    () => Object.entries(knowledge).flatMap(([key, stats]) => {
+      const match = vocabularyByKnowledgeKey.get(key);
+      return match ? [{ key, ...match, stats }] : [];
+    }),
+    [knowledge, vocabularyByKnowledgeKey],
+  );
   const vocabularyIndex = useMemo(() => createVocabularyIndex(vocabulary), [vocabulary]);
   const filteredHistory = useMemo(() => {
+    if (screen !== 'history') return [];
+
     const query = historySearch.trim().toLocaleLowerCase();
-    return historyRows.filter(({ level, entry }) => {
-      const matchesLevel = historyLevel === 'all' || level === historyLevel;
-      const matchesSearch =
-        !query ||
+    const rows = historyRows.filter(({ level, entry }) => {
+      if (historyLevel !== 'all' && level !== historyLevel) return false;
+      return !query ||
         `${entry.word} ${entry.pinyin} ${entry.english}`.toLocaleLowerCase().includes(query);
-      return matchesLevel && matchesSearch;
     });
-  }, [historyLevel, historyRows, historySearch]);
+
+    return rows.sort((first, second) => {
+      const recentFirst = second.stats.lastPracticed.localeCompare(first.stats.lastPracticed);
+      if (historySort === 'missed') {
+        return second.stats.incorrect - first.stats.incorrect || recentFirst;
+      }
+      if (historySort === 'success') {
+        const firstAccuracy = first.stats.correct / first.stats.attempts;
+        const secondAccuracy = second.stats.correct / second.stats.attempts;
+        return firstAccuracy - secondAccuracy || recentFirst;
+      }
+      if (historySort === 'word') {
+        return first.entry.word.localeCompare(second.entry.word);
+      }
+      return recentFirst;
+    });
+  }, [historyLevel, historyRows, historySearch, historySort, screen]);
+  const visibleHistory = useMemo(
+    () => filteredHistory.slice(0, historyVisibleCount),
+    [filteredHistory, historyVisibleCount],
+  );
   const filteredSentences = useMemo(() => {
     const query = normalizeSentenceSearch(sentenceSearch.trim());
     return sentenceDatabase.filter((sentence) => {
@@ -2612,14 +2638,38 @@ function App() {
                   type="search"
                   placeholder="Search a word or meaning"
                   value={historySearch}
-                  onChange={(event) => setHistorySearch(event.target.value)}
+                  onChange={(event) => {
+                    setHistoryVisibleCount(HISTORY_PAGE_SIZE);
+                    setHistorySearch(event.target.value);
+                  }}
                 />
               </label>
               <label>
                 <span className="visually-hidden">Filter by HSK level</span>
-                <select value={historyLevel} onChange={(event) => setHistoryLevel(event.target.value)}>
+                <select
+                  value={historyLevel}
+                  onChange={(event) => {
+                    setHistoryVisibleCount(HISTORY_PAGE_SIZE);
+                    setHistoryLevel(event.target.value);
+                  }}
+                >
                   <option value="all">All levels</option>
                   {LEVELS.map((level) => <option key={level} value={level}>HSK {level}</option>)}
+                </select>
+              </label>
+              <label>
+                <span className="visually-hidden">Sort study history</span>
+                <select
+                  value={historySort}
+                  onChange={(event) => {
+                    setHistoryVisibleCount(HISTORY_PAGE_SIZE);
+                    setHistorySort(event.target.value);
+                  }}
+                >
+                  <option value="recent">Recently practiced</option>
+                  <option value="missed">Most missed</option>
+                  <option value="success">Lowest success rate</option>
+                  <option value="word">A–Z</option>
                 </select>
               </label>
             </div>
@@ -2631,38 +2681,55 @@ function App() {
             <div><span>Words practiced</span><strong>{historyRows.length}</strong></div>
             <div><span>Recognized (3 in a row)</span><strong>{historyTotals.recognized}</strong></div>
           </div>
-          <p className="history-note">Counts include meaning quizzes and your sentence self-checks.</p>
+          <p className="history-note">Counts and success rates include meaning quizzes and your self-rated sentence checks.</p>
 
           {filteredHistory.length ? (
-            <div className="history-list">
-              {filteredHistory.map(({ key, level, entry, stats }) => (
-                <article className="history-row" key={key}>
-                  <div className="history-word">
-                    <strong lang="zh">{entry.word}</strong>
-                    {showPinyin && <span>{entry.pinyin}</span>}
-                    <span className="history-level">HSK {level}</span>
-                  </div>
-                  <p className="history-meaning">{entry.english}</p>
-                  <div className="history-count history-correct">
-                    <span>Correct</span><strong>{stats.correct}</strong>
-                  </div>
-                  <div className="history-count history-missed">
-                    <span>Missed</span><strong>{stats.incorrect}</strong>
-                  </div>
-                  <div className="history-count history-mastery">
-                    <span>Streak</span>
-                    <strong>
-                      {stats.streak >= RECOGNITION_STREAK
-                        ? 'Recognized'
-                        : `${stats.streak}/${RECOGNITION_STREAK}`}
-                    </strong>
-                  </div>
-                  <time dateTime={stats.lastPracticed}>
-                    {new Date(stats.lastPracticed).toLocaleDateString()}
-                  </time>
-                </article>
-              ))}
-            </div>
+            <>
+              <div className="history-list">
+                {visibleHistory.map(({ key, level, entry, stats }) => (
+                  <article className="history-row" key={key}>
+                    <div className="history-word">
+                      <strong lang="zh">{entry.word}</strong>
+                      {showPinyin && <span>{entry.pinyin}</span>}
+                      <span className="history-level">HSK {level}</span>
+                    </div>
+                    <p className="history-meaning">{entry.english}</p>
+                    <div className="history-count history-correct">
+                      <span>Correct</span><strong>{stats.correct}</strong>
+                    </div>
+                    <div className="history-count history-missed">
+                      <span>Missed</span><strong>{stats.incorrect}</strong>
+                    </div>
+                    <div className="history-count history-mastery">
+                      <span>Streak</span>
+                      <strong>
+                        {stats.streak >= RECOGNITION_STREAK
+                          ? 'Recognized'
+                          : `${stats.streak}/${RECOGNITION_STREAK}`}
+                      </strong>
+                    </div>
+                    <div className="history-count history-success">
+                      <span>Success rate</span>
+                      <strong>{Math.round((stats.correct / stats.attempts) * 100)}%</strong>
+                    </div>
+                    <time dateTime={stats.lastPracticed}>
+                      {new Date(stats.lastPracticed).toLocaleDateString()}
+                    </time>
+                  </article>
+                ))}
+              </div>
+              <div className="history-pagination" aria-live="polite">
+                <span>Showing {visibleHistory.length} of {filteredHistory.length} words</span>
+                {visibleHistory.length < filteredHistory.length && (
+                  <button
+                    className="text-button"
+                    onClick={() => setHistoryVisibleCount((count) => count + HISTORY_PAGE_SIZE)}
+                  >
+                    Show 40 more
+                  </button>
+                )}
+              </div>
+            </>
           ) : (
             <div className="history-empty">
               <h2>{historyRows.length ? 'No matching words' : 'Your history starts with your first quiz'}</h2>

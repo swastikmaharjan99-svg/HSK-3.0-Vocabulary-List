@@ -1825,6 +1825,7 @@ a:focus-visible {
 
 .history-filters {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
@@ -1893,7 +1894,7 @@ a:focus-visible {
 
 .history-row {
   display: grid;
-  grid-template-columns: minmax(100px, 0.9fr) minmax(150px, 2fr) 64px 64px minmax(78px, 0.8fr) 100px;
+  grid-template-columns: minmax(100px, 0.9fr) minmax(150px, 2fr) 56px 56px minmax(78px, 0.8fr) 65px 100px;
   align-items: center;
   gap: 13px;
   padding: 12px 14px;
@@ -1958,10 +1959,24 @@ a:focus-visible {
   color: #426351;
 }
 
+.history-success strong {
+  color: #477352;
+}
+
 .history-row time {
   color: #98a097;
   font-size: 9px;
   text-align: right;
+}
+
+.history-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+  color: #7e8981;
+  font-size: 10px;
 }
 
 .history-empty {

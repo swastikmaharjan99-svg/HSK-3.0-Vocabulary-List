@@ -37,8 +37,11 @@ least one other HSK vocabulary word is recognized. It displays the recognized
 words and their meanings, then asks the learner to judge whether the sentence
 sounds natural. These checks cannot verify Chinese grammar or meaning. Examples
 include an English translation and a breakdown of each word's meaning and role.
-Open **View history** to search words and review their correct and missed
-counts.
+Open **View history** to search by word or meaning, filter by HSK level, sort
+by recent practice, missed answers, success rate, or word, and review per-word
+success rates and recognition streaks. Success rates include self-rated
+sentence checks as well as meaning quizzes. The history list loads in pages so
+large study records remain easy to browse.
 
 Example sentences, pinyin, translations, and average HSK difficulty are loaded
 from the bundled `hsk_vocab/sentences.ods` data, so examples work offline and
@@ -120,6 +123,15 @@ and open it to install. Android may ask you to allow installs from that file
 source. For sharing or publishing, use **Build > Generate Signed Bundle / APK**
 to create a signed release. After changing the quiz, run `npm run build` and
 `npx cap sync android` before building the APK again.
+
+The Android app also provides a **Wordwise word** home-screen widget. Add it
+from your launcher's widget picker (usually by long-pressing an empty area of
+the home screen), then drag it onto the screen. It shows a random word from
+the bundled HSK levels with pinyin and an English meaning, and changes about
+every two hours. Android may delay scheduled widget updates to save battery;
+use **Next word** on the widget to change it immediately. Tapping the widget
+opens the app. This widget is available in the installed Android app, not in
+the browser version.
 
 ## Sources
 
